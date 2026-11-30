@@ -42,11 +42,8 @@ class SimpleUser(db.Model):
     id = db.Column(db.Integer, primary_key=True)
     firstname = db.Column(db.Unicode(100))
     lastname = db.Column(db.Unicode(100))
-    login = db.Column('ej_login', db.Unicode(50))
-    password = db.Column('ej_password', db.Unicode(50))
     deleted = db.Column('deleted', db.Boolean)
     ejudge_id = db.Column('ej_id', db.Integer)
-    problems_solved = db.Column(db.Integer)
     password_md5 = db.Column('password', db.Unicode(32))
 
     statement = db.relationship(
@@ -72,7 +69,6 @@ class User(SimpleUser):
     email = db.Column(db.Unicode(100))
     city = db.Column(db.Unicode(20))
     school = db.Column(db.Unicode(255))
-    problems_week_solved = db.Column(db.Integer)
 
     @classmethod
     def search(cls, filter_func: Callable[[Query], Query], filter_deleted=True):
