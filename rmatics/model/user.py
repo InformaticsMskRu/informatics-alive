@@ -68,7 +68,6 @@ class User(SimpleUser):
     username = db.Column(db.Unicode(100))
     email = db.Column(db.Unicode(100))
     city = db.Column(db.Unicode(20))
-    school = db.Column(db.Unicode(255))
 
     @classmethod
     def search(cls, filter_func: Callable[[Query], Query], filter_deleted=True):
