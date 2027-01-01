@@ -54,3 +54,15 @@ def fetch_protocol(
             resp.text[:500],
         )
         return None
+
+
+def fetch_audit_log(url, token, ej_contest_id, ej_run_id) -> str:
+    """The run's audit log; after testing it ends with ejudge's stage timings."""
+    resp = requests.get(
+        url,
+        params={'action': 'raw-audit-log', 'contest_id': ej_contest_id, 'run_id': ej_run_id},
+        headers={'Authorization': 'Bearer ' + token} if token else {},
+        timeout=5,
+    )
+    resp.raise_for_status()
+    return resp.text

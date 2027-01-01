@@ -1,3 +1,5 @@
+import time
+
 import requests
 
 from celery import shared_task
@@ -7,12 +9,13 @@ from werkzeug.exceptions import BadRequest
 from sqlalchemy import and_, update
 from typing import Optional
 
+from rmatics import metrics
 from rmatics.ejudge.judges_config import get_judge
 from rmatics.model.base import db
 from rmatics.model.run import Run
 from rmatics.utils.cacher.helpers import invalidate_monitor_cache_by_run
 
-from rmatics.ejudge.protocol import fetch_protocol
+from rmatics.ejudge.protocol import fetch_audit_log, fetch_protocol
 
 from rmatics.utils.run import EjudgeStatuses
 
@@ -115,8 +118,18 @@ def load_protocol(self, data) -> dict:
             logger.warning('Failed to load protocol. Aborting.'
                           f'Request args={data}')
             raise exc
-        
+
+        _record_ejudge_timings(url, token, data, run.id)
+
     return data
+
+def _record_ejudge_timings(url, token, data, run_id):
+    try:
+        text = fetch_audit_log(url, token, data["contest_id"], data["run_id"])
+    except Exception:
+        logger.warning(f'Run #{run_id}: no audit log, timings skipped', exc_info=True)
+        return
+    metrics.observe_audit(text, data["judge_id"], run_id, data.get('notified_at'))
 
 UPD_RUN_COUNTDOWNS = (2, 5, 15, 60, 120)
 @shared_task(name='rmatics.tasks.notify.upd_run', bind=True, ignore_result=True, max_retries=len(UPD_RUN_COUNTDOWNS))
@@ -162,6 +175,11 @@ def upd_run(self, data):
             self.retry(exc=exc, countdown=UPD_RUN_COUNTDOWNS[self.request.retries])
         logger.error(f'Failed to update run. Aborting.')
         raise exc
+
+    if status is not None and status not in NON_TERMINAL_STATUSES:
+        metrics.left_ejudge(ejudge_run_uuid)
+        if applied > 0 and data.get('notified_at') is not None:
+            metrics.observe('result_processing', judge_id, time.time() - data['notified_at'])
 
     if applied > 0:
         logger.info(f'Run was updated successfully')
