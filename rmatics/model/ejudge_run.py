@@ -69,7 +69,6 @@ class EjudgeRun(db.Model):
     token_flags = db.Column(db.Integer)
     token_count = db.Column(db.Integer)
 
-    comments = db.relationship('Comment', backref=db.backref('comments'))
     user = db.relationship('SimpleUser', backref=db.backref('simpleuser'), uselist=False)
     problem = db.relationship('EjudgeProblem', backref=db.backref('ejudge_runs', lazy='dynamic'), uselist=False)
 
