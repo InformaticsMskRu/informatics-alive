@@ -2,7 +2,7 @@ from flask import Blueprint
 
 from rmatics.utils.auth import require_judge_token
 from rmatics.view.problem.problem import TrustedSubmitApi, ProblemApi, ProblemSubmissionsFilterApi
-from rmatics.view.problem.run import SourceApi, UpdateRunFromEjudgeAPIv1, UpdateRunFromEjudgeAPIv2, ProtocolApi, RunAPI, RunStatusApi
+from rmatics.view.problem.run import SourceApi, UpdateRunFromEjudgeAPIv2, ProtocolApi, RunAPI, RunStatusApi
 
 problem_blueprint = Blueprint('problem', __name__, url_prefix='/problem')
 
@@ -26,9 +26,6 @@ problem_blueprint.add_url_rule('/run/<int:run_id>/protocol', methods=('GET', ),
 
 problem_blueprint.add_url_rule('/run/<int:run_id>/status', methods=('GET', ),
                                view_func=RunStatusApi.as_view('run_status'))
-
-problem_blueprint.add_url_rule('/run/action/update_from_ejudge', methods=('POST', ),
-                               view_func=UpdateRunFromEjudgeAPIv1.as_view('update_from_ejudge'))
 
 problem_blueprint.add_url_rule('/run/action/update_from_ejudge_v2', methods=('POST', ),
                                view_func=require_judge_token(UpdateRunFromEjudgeAPIv2.as_view('update_from_ejudge_v2')))
