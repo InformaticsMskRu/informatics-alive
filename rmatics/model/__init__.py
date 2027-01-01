@@ -1,4 +1,3 @@
-from rmatics.model.comment import Comment
 from rmatics.model.course import Course
 from rmatics.model.course_module import CourseModule
 from rmatics.model.course_section import CourseSection
