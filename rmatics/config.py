@@ -72,6 +72,9 @@ class BaseConfig:
     CENTRIFUGO_URL = os.getenv('CENTRIFUGO_URL', 'http://localhost:1377')
     CENTRIFUGO_API_KEY = os.getenv('CENTRIFUGO_API_KEY', 'foo')
 
+    # metrics: ejudge-listener's broker, to report its queue size
+    METRICS_LISTENER_BROKER_URL = os.getenv('METRICS_LISTENER_BROKER_URL')
+
     # celery
     CELERY_CONFIG = {
         "broker_url": os.getenv('CELERY_BROKER_URL', 'redis://localhost:6379/0'),

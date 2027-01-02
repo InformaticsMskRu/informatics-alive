@@ -13,6 +13,7 @@ from sqlalchemy.orm import Load
 from webargs.flaskparser import parser
 from werkzeug.exceptions import BadRequest, NotFound
 
+from rmatics import metrics
 from rmatics.ejudge.routing import available_languages, resolve_route
 from rmatics.ejudge.submit_queue.task import (
     submit_task,
@@ -144,6 +145,7 @@ class TrustedSubmitApi(MethodView):
         # Коммит должен быть до отправки в очередь иначе это гонка
         db.session.commit()
 
+        metrics.queued(run.id)
         submit_task.delay(run.id)
 
         return jsonify({

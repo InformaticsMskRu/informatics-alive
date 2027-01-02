@@ -38,6 +38,10 @@ def notify_data(run, status, **kwargs):
 class NotifyTestCase(TestCase):
     def setUp(self):
         super().setUp()
+        # the result tasks read ejudge's audit log: there is no ejudge here
+        audit = mock.patch('rmatics.tasks.notify.fetch_audit_log', return_value='')
+        audit.start()
+        self.addCleanup(audit.stop)
         self.create_users()
         self.create_ejudge_problems()
         self.create_judges()

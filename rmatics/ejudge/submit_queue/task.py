@@ -1,7 +1,10 @@
 from celery import shared_task
 from celery.utils.log import get_task_logger
 
+import time
 from typing import Optional
+
+from rmatics import metrics
 from rmatics.model import Run
 from rmatics.model.base import db
 from sqlalchemy.orm import joinedload
@@ -49,6 +52,7 @@ def _build_submit_error_protocol(run_id, ejudge_respone: str) -> dict:
 @shared_task(name='rmatics.ejudge.submit_queue.task.submit_task', ignore_result=True, bind=True, default_retry_delay=5, max_retries=5)
 def submit_task(self, run_id):
     logger.info(f'Trying to send run #{run_id} to ejudge')
+    wait = metrics.take_wait(run_id)
 
     run = _get_run(run_id)
     if run is None:
@@ -93,8 +97,12 @@ def submit_task(self, run_id):
     # stored before the submit normalized their lang_id may have another one
     lang_id = OUTPUT_ONLY_LANG_ID if problem.output_only else judge.map_lang_id(run.lang_id)
 
+    if wait is not None:
+        metrics.observe('rmatics_wait', judge_id, wait)
+
     file = run.source
 
+    sent_at = time.time()
     try:
         ejudge_response = submit(
             run_file=file,
@@ -127,6 +135,9 @@ def submit_task(self, run_id):
             raise ValueError(f'Ejudge returned status code {code}')
         ejudge_run_id = ejudge_response.get('run_id')
         ejudge_run_uuid = ejudge_response.get('run_uuid')
+        metrics.observe('ejudge_submit', judge_id, time.time() - sent_at)
+        # before the run is saved, so that a fast result finds it
+        metrics.entered_ejudge(ejudge_run_uuid)
         _add_info_from_ejudge(run, ejudge_run_id, ejudge_run_uuid, None, judge_id)
         logger.info(f'Run #{run_id} successfully updated')
     except (TypeError, KeyError, ValueError):

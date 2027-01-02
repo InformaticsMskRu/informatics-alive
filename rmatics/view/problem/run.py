@@ -1,4 +1,5 @@
 import functools
+import time
 
 from flask import request
 from flask.views import MethodView
@@ -7,6 +8,7 @@ from webargs.flaskparser import parser
 from werkzeug.exceptions import NotFound, BadRequest
 from sqlalchemy import or_
 
+from rmatics import metrics
 from rmatics.ejudge.submit_queue.task import submit_task
 from rmatics.model.base import db
 from rmatics.model.rejudge import Rejudge
@@ -71,6 +73,7 @@ class RunAPI(MethodView):
         db.session.add(run)
         db.session.commit()
 
+        metrics.queued(run.id)
         submit_task.delay(run.id)
 
         return jsonify({})
@@ -202,6 +205,7 @@ class UpdateRunFromEjudgeAPIv2(MethodView):
         data['contest_id'] = ejudge_contest_id
         data['status'] = status
         data['judge_id'] = judge_id
+        data['notified_at'] = time.time()
         if data.get('rmatics_run_id') is not None:
             data['rmatics_run_id'] = _to_int(data.get('rmatics_run_id'))
 
