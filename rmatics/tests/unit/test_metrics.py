@@ -44,6 +44,12 @@ class TestRecording(test_notify.NotifyTestCase):
         for name in ('set', 'get', 'delete'):
             vars(redis).pop(name, None)
         redis.flushdb()     # the test redis is shared by all tests
+        # tasks run eagerly in tests: only /metrics connects to the broker, so
+        # point it at the test redis
+        broker = mock.patch.dict(self.app.config['CELERY_CONFIG'],
+                                 broker_url=self.app.config['REDIS_URL'])
+        broker.start()
+        self.addCleanup(broker.stop)
 
     def count(self, stage):
         line = 'submission_stage_seconds_count{stage="%s",judge="1"} ' % stage
