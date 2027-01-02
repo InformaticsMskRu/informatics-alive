@@ -1,4 +1,4 @@
-from rmatics.model.cache_meta import MonitorCacheMeta
+from rmatics.model.cache_meta import MonitorCacheMeta, MAX_KEY_LEN
 from rmatics.testutils import TestCase
 from rmatics.utils.cacher.cache_invalidators import MonitorCacheInvalidator
 
@@ -9,6 +9,13 @@ class TestDBSearchString(TestCase):
         args = ['problem_1', 'problem_2']
         invalidate_args = MonitorCacheMeta.get_invalidate_args(args)
         self.assertEqual(invalidate_args, '|problem_1|problem_2|')
+
+    def test_get_invalidate_args_column_limit(self):
+        longest_fitting = 'a' * (MAX_KEY_LEN - 2)
+        self.assertEqual(MonitorCacheMeta.get_invalidate_args([longest_fitting]),
+                         f'|{longest_fitting}|')
+        self.assertEqual(
+            MonitorCacheMeta.get_invalidate_args([longest_fitting + 'a']), '')
 
     def test_get_search_like_args(self):
         args = ['problem_1', 'problem_2']
