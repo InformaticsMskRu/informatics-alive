@@ -137,7 +137,7 @@ def submit_task(self, run_id):
         ejudge_run_uuid = ejudge_response.get('run_uuid')
         metrics.observe('ejudge_submit', judge_id, time.time() - sent_at)
         # before the run is saved, so that a fast result finds it
-        metrics.entered_ejudge(ejudge_run_uuid)
+        metrics.entered_ejudge(ejudge_run_uuid, judge_id)
         _add_info_from_ejudge(run, ejudge_run_id, ejudge_run_uuid, None, judge_id)
         logger.info(f'Run #{run_id} successfully updated')
     except (TypeError, KeyError, ValueError):

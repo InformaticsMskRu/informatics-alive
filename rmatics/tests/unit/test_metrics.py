@@ -61,12 +61,14 @@ class TestRecording(test_notify.NotifyTestCase):
         self.assertEqual(self.count('testing'), 1)
 
     def test_final_status_leaves_ejudge_and_is_timed(self):
-        metrics.entered_ejudge(self.run.ejudge_run_uuid)
-        self.assertIn('submission_in_ejudge 1\n', metrics.render())
+        metrics.entered_ejudge(self.run.ejudge_run_uuid, 1)
+        metrics.entered_ejudge('other-run', 3)
+        self.assertIn('submission_in_ejudge{judge="1"} 1\n', metrics.render())
 
         upd_run.delay(notify_data(self.run, status=EjudgeStatuses.OK.value, notified_at=0))
 
-        self.assertIn('submission_in_ejudge 0\n', metrics.render())
+        self.assertIn('submission_in_ejudge{judge="1"} 0\n', metrics.render())
+        self.assertIn('submission_in_ejudge{judge="3"} 1\n', metrics.render())
         self.assertEqual(self.count('result_processing'), 1)
 
     def test_missing_audit_log_does_not_fail_the_result(self):

@@ -16,8 +16,10 @@ from rmatics.model.base import redis
 logger = logging.getLogger(__name__)
 
 COUNTERS_KEY = 'rmatics:metrics:counters'
-# ejudge's run uuid -> when ejudge accepted the run, until its final status is saved
-IN_EJUDGE_KEY = 'rmatics:metrics:in_ejudge'
+# per judge: ejudge's run uuid -> when ejudge accepted the run, until its final status is saved
+IN_EJUDGE_KEY = 'rmatics:metrics:in_ejudge:{}'
+# judges that have had a run, so that an idle judge still reports zero
+JUDGES_KEY = 'rmatics:metrics:judges'
 IN_EJUDGE_TTL = 60 * 60
 BUCKETS = (0.1, 0.25, 0.5, 1, 2, 5, 10, 20, 30, 60, 120, 300, 600)
 
@@ -73,14 +75,21 @@ def take_wait(run_id):
 
 
 @_never_raise
-def entered_ejudge(run_uuid):
+def entered_ejudge(run_uuid, judge_id):
+    redis.sadd(JUDGES_KEY, judge_id)
     # not zadd(): its signature differs between redis-py versions
-    redis.execute_command('ZADD', IN_EJUDGE_KEY, time.time(), run_uuid)
+    redis.execute_command('ZADD', IN_EJUDGE_KEY.format(judge_id), time.time(), run_uuid)
 
 
 @_never_raise
 def left_ejudge(run_uuid):
-    redis.zrem(IN_EJUDGE_KEY, run_uuid)
+    # run uuids are unique, and a notification may come without its judge
+    for judge_id in _judges():
+        redis.zrem(IN_EJUDGE_KEY.format(judge_id), run_uuid)
+
+
+def _judges():
+    return sorted(int(j) for j in redis.smembers(JUDGES_KEY))
 
 
 def parse_audit(text):
@@ -142,9 +151,12 @@ def render():
     lines = sorted('{} {}'.format(k.decode(), v.decode())
                    for k, v in redis.hgetall(COUNTERS_KEY).items())
     lines.extend(_queue_lines())
-    # runs whose result never arrived
-    redis.zremrangebyscore(IN_EJUDGE_KEY, '-inf', now - IN_EJUDGE_TTL)
-    oldest = redis.zrange(IN_EJUDGE_KEY, 0, 0, withscores=True)
-    lines.append('submission_in_ejudge %d' % redis.zcard(IN_EJUDGE_KEY))
-    lines.append('submission_in_ejudge_oldest_seconds %.1f' % (now - oldest[0][1] if oldest else 0))
+    for judge_id in _judges():
+        key = IN_EJUDGE_KEY.format(judge_id)
+        # runs whose result never arrived
+        redis.zremrangebyscore(key, '-inf', now - IN_EJUDGE_TTL)
+        oldest = redis.zrange(key, 0, 0, withscores=True)
+        lines.append('submission_in_ejudge{judge="%d"} %d' % (judge_id, redis.zcard(key)))
+        lines.append('submission_in_ejudge_oldest_seconds{judge="%d"} %.1f'
+                     % (judge_id, now - oldest[0][1] if oldest else 0))
     return '\n'.join(lines) + '\n'
