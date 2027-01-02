@@ -125,3 +125,20 @@ class TestMonitorCacheInvalidator(TestCase):
         }
         self.invalidator.invalidate(FUNC_NAME, all_of=func_kwargs)
         self.redis_delete_mock.assert_called_once()
+
+    def test_many_users_do_not_overflow_invalidate_args(self):
+        self.invalidator.invalidate_by = ['user_ids']
+        user_ids = list(range(100000, 101000))
+
+        self.invalidator.subscribe(FUNC_NAME, 10, FUNC_KEY,
+                                   {'problem_id': 1, 'user_ids': user_ids})
+
+        meta = db.session.query(MonitorCacheMeta).one()
+        self.assertEqual(meta.invalidate_args, '')
+
+        # The last user would be lost if the list was just cut off
+        self.invalidator.invalidate(FUNC_NAME, all_of={'problem_id': 1,
+                                                       'user_ids': user_ids[-1]})
+
+        self.redis_delete_mock.assert_called_once_with(FUNC_KEY)
+        self.assertEqual(db.session.query(MonitorCacheMeta).count(), 0)

@@ -25,10 +25,18 @@ class MonitorCacheMeta(db.Model):
 
     @classmethod
     def get_invalidate_args(cls, data: Iterable[str]):
-        """ [problem_1, problem_2] -> '|problem_1|problem_2|' """
-        if data:
-            return f'|{"|".join(data)}|'[:MAX_KEY_LEN + 1]
-        return ''
+        """ [problem_1, problem_2] -> '|problem_1|problem_2|'
+
+        '' means "invalidate on any change of the problem". It is also used
+        when the args don't fit in the column (e.g. a monitor of a large
+        group): a cut-off list would miss changes of the users left out.
+        """
+        if not data:
+            return ''
+        invalidate_args = f'|{"|".join(data)}|'
+        if len(invalidate_args) > MAX_KEY_LEN:
+            return ''
+        return invalidate_args
 
     @classmethod
     def _get_search_arg(cls, arg: str):
