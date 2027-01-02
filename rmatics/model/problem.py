@@ -50,8 +50,6 @@ class EjudgeProblem(Problem):
 
     ejudge_contest_id -- соответствует contest_id из ejudge
 
-    secondary_ejudge_contest_id --
-
     problem_id -- соответствует problem_id из ejudge
 
     short_id -- короткий id (обычно буква)
@@ -79,7 +77,6 @@ class EjudgeProblem(Problem):
     ejudge_prid = db.Column('id', db.Integer, primary_key=True) #global id in ejudge
     contest_id = db.Column(db.Integer, primary_key=True, nullable=False, autoincrement=False)
     ejudge_contest_id = db.Column(INTEGER(unsigned=True), primary_key=True, nullable=False, autoincrement=False)
-    secondary_ejudge_contest_id = db.Column(db.Integer, nullable=True)
     problem_id = db.Column(db.Integer, primary_key=True, nullable=False, autoincrement=False) #id in contest
     short_id = db.Column(db.Unicode(50))
     ejudge_name = db.Column('name', db.Unicode(255))
